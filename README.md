@@ -44,6 +44,8 @@ pnpm devlens analyze <repo-path> <from-rev> <to-rev>           # deterministic, 
 pnpm devlens analyze . HEAD~3 HEAD --ai                        # + plain-English explanation from a local model
 ```
 
+![DevLens analysing a change, explained by a local model](docs/screenshot.png)
+
 Add `--json` for machine-readable output. The AI option needs [Ollama](https://ollama.com) running locally with a model pulled (`ollama pull llama3.2`); nothing leaves your machine, and DevLens refuses a non-local Ollama host unless you opt in in code.
 
 ## How the AI is used (and kept honest)
