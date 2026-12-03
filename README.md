@@ -81,4 +81,4 @@ Design decisions so far:
 
 ## License
 
-To be decided (Apache 2.0 proposed).
+Apache License 2.0. See [LICENSE](LICENSE).
