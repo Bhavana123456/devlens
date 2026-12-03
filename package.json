@@ -1,0 +1,15 @@
+{
+  "name": "devlens",
+  "private": true,
+  "packageManager": "pnpm@12.25.1",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "dev:api": "pnpm --filter @devlens/api dev",
+    "dev:web": "pnpm --filter @devlens/web dev",
+    "db:up": "docker compose up -d postgres",
+    "db:down": "docker compose down",
+    "build": "pnpm -r build",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r test"
+  }
+}
