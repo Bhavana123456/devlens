@@ -42,42 +42,40 @@ apps/
   web/        React dashboard
 packages/
   shared/     Types shared between api and web
+  domain/     Core types: Finding, DependencyEdge, Confidence
+tests/fixtures/sample-repo/   Known-answer repo for impact analysis tests
+docs/decisions/               Architecture decision records
 docker-compose.yml   Local PostgreSQL
 ```
 
 ## Architecture
 
-DevLens is a **modular monolith with asynchronous background workers**. One deployable backend with clear internal boundaries is simpler to build, test and self-host than microservices, and the boundaries let us extract a service later if real load justifies it.
+DevLens is **local-first and provider-independent**: the analysis core works on a local Git repository with no hosted account, no database and no LLM. GitHub, GitLab, the CLI, the API and MCP are entry points that call the core. See [ADR 0001](docs/decisions/0001-local-first-evidence-based-core.md).
 
-Planned flow:
+Planned core flow (all of this is milestone 1; entry points come later):
 
 ```text
-GitHub webhook -> API (verify signature, persist) -> PostgreSQL
-                                                        |
-                                              outbox dispatcher
-                                                        v
-                                             Redis/BullMQ job queue
-                                                        v
-                         Worker: ingest -> parse -> dependency graph -> analysis
-                                                        v
-                                   PostgreSQL -> API -> React dashboard
+local-git  ->  analyzer (parse imports)  ->  dependency graph  ->  impact traversal  ->  findings + evidence
+                                                                                          |
+                                                                          CLI / web / API / MCP (later)
 ```
 
 Design decisions so far:
 
-- **PostgreSQL is the source of truth.** Redis (later) is only a queue and cache, never the permanent store.
-- **Dependencies are injected.** `buildApp({ db })` in `apps/api/src/app.ts` receives its database as an argument, so tests use a fake instead of a real database.
-- **`/health` returns 503 when the database is down**, so load balancers and orchestrators stop routing traffic instead of seeing a healthy-looking response.
-- **The analysis engine will stay independent of GitHub.** GitHub is an adapter, so the same engine can later serve GitLab or local repositories.
-- **AI is optional.** Core analysis will be deterministic and must not require an LLM.
+- **Evidence-backed findings.** Every finding records the revision, file, line, import edge and method that produced it, with a confidence of `confirmed`, `inferred` or `unknown`. Confidence is a category, not a probability.
+- **Revision-accurate.** Files are read with `git show <rev>:<path>`, not from the working tree.
+- **The domain package has no dependencies.** `packages/domain` holds the shared vocabulary; everything else depends on it.
+- **Dependencies are injected.** `buildApp({ db })` in `apps/api/src/app.ts` receives its database as an argument, so tests use a fake.
+- **`/health` returns 503 when the database is down**, so load balancers stop routing traffic instead of seeing a healthy-looking response.
+- **AI is optional.** Core analysis is deterministic and never requires an LLM.
+- **Modular monolith, not microservices.** One deployable with clear boundaries; extract services only if real load justifies it.
 
 ## Roadmap
 
-1. GitHub App auth and webhook ingestion (signature verification, idempotency, transactional outbox).
-2. TypeScript/JavaScript parsing and dependency graph.
-3. PR impact analysis with evidence for every finding.
-4. Dashboard for PRs, graphs and history.
-5. Reliability, security hardening, self-hosting docs.
+1. **Milestone 1:** changed files -> directly and transitively affected files, with evidence (file-level, TS/JS).
+2. Symbol-level impact, risk classification, test discovery, CLI report.
+3. Web dashboard and analysis history.
+4. Provider adapters (GitHub, GitLab) and MCP server.
 
 ## License
 

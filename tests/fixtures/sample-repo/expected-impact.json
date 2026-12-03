@@ -1,0 +1,11 @@
+{
+  "comment": "If src/lib/date.ts changes, this is what the analyzer must report.",
+  "changedFile": "src/lib/date.ts",
+  "direct": ["src/lib/index.ts", "src/pages/About.tsx", "tests/date.test.ts"],
+  "transitive": {
+    "src/components/Header.tsx": ["src/lib/date.ts", "src/lib/index.ts", "src/components/Header.tsx"],
+    "src/pages/Home.tsx": ["src/lib/date.ts", "src/lib/index.ts", "src/components/Header.tsx", "src/pages/Home.tsx"]
+  },
+  "notAffected": ["src/unrelated.ts", "src/dynamic.ts"],
+  "unknownEdges": [{ "from": "src/dynamic.ts", "specifier": "name", "kind": "dynamic-import", "confidence": "unknown" }]
+}
