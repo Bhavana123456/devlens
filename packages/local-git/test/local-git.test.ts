@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { changedFiles, listFilesAtRevision } from "../src/index.js";
+import { changedFiles, listFilesAtRevision, readFileAtRevision, readFilesAtRevision } from "../src/index.js";
 
 const FIXTURE = join(dirname(fileURLToPath(import.meta.url)), "../../../tests/fixtures/sample-repo");
 
@@ -116,5 +116,24 @@ describe("input validation and safety", () => {
     await expect(listFilesAtRevision(repo, `--output=${out}`)).rejects.toThrow();
     await expect(changedFiles(repo, `--output=${out}`, "HEAD")).rejects.toThrow();
     expect(existsSync(out)).toBe(false);
+  });
+});
+
+describe("readFileAtRevision / readFilesAtRevision", () => {
+  it("reads a file as committed at that revision", async () => {
+    expect(await readFileAtRevision(repo, "HEAD", "src/lib/date.ts")).toBe("export const changed = true;\n");
+    expect(await readFileAtRevision(repo, "HEAD~1", "src/lib/date.ts")).toContain("formatDate");
+  });
+
+  it("rejects missing files and unsafe paths", async () => {
+    await expect(readFileAtRevision(repo, "HEAD", "src/nope.ts")).rejects.toThrow();
+    await expect(readFileAtRevision(repo, "HEAD", "../outside")).rejects.toThrow(/Unsafe/);
+    await expect(readFileAtRevision(repo, "HEAD", "/etc/passwd")).rejects.toThrow(/Unsafe/);
+  });
+
+  it("reads many files and reports unreadable ones instead of failing", async () => {
+    const { files, failed } = await readFilesAtRevision(repo, "HEAD", ["src/new.ts", "src/odd/é.ts", "src/missing.ts"]);
+    expect([...files.keys()].sort()).toEqual(["src/new.ts", "src/odd/é.ts"]);
+    expect(failed).toEqual(["src/missing.ts"]);
   });
 });

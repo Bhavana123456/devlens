@@ -244,6 +244,25 @@ importers:
         specifier: ^7.0.0
         version: 7.3.8(@types/node@24.19.4)(tsx@4.23.15)
 
+  packages/analyzer:
+    dependencies:
+      '@devlens/domain':
+        specifier: workspace:*
+        version: link:../domain
+      '@devlens/local-git':
+        specifier: workspace:*
+        version: link:../local-git
+      typescript:
+        specifier: ^5.7.0
+        version: 5.9.3
+    devDependencies:
+      '@types/node':
+        specifier: ^24.0.0
+        version: 24.19.4
+      vitest:
+        specifier: ^3.0.0
+        version: 3.2.7(@types/node@24.19.4)(tsx@4.23.15)
+
   packages/domain:
     devDependencies:
       typescript:

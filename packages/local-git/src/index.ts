@@ -29,7 +29,7 @@ async function runGit(repoPath: string, args: string[]): Promise<string> {
  *   rev like "--output=/tmp/x" is looked up as a revision name (and fails).
  * - `^{commit}` insists the rev points at a commit (not a tree, blob or tag object).
  */
-async function resolveCommit(repoPath: string, rev: string): Promise<string> {
+export async function resolveCommit(repoPath: string, rev: string): Promise<string> {
   const out = await runGit(repoPath, ["rev-parse", "--verify", "--end-of-options", `${rev}^{commit}`]);
   return out.trim();
 }
@@ -60,4 +60,51 @@ export async function changedFiles(repoPath: string, from: string, to: string): 
   const toSha = await resolveCommit(repoPath, to);
   const output = await runGit(repoPath, ["diff", "-z", "--name-only", "--no-renames", fromSha, toSha]);
   return parseNulSeparated(output);
+}
+
+/** Rejects paths that could escape the repository or break the `<sha>:<path>` form. */
+function assertSafeRepoPath(filePath: string): void {
+  if (filePath === "" || filePath.includes("\0") || filePath.startsWith("/") || filePath.split("/").includes("..")) {
+    throw new Error(`Unsafe repository path: ${JSON.stringify(filePath)}`);
+  }
+}
+
+/**
+ * Contents of one file as committed at a revision (not the working tree).
+ * `git cat-file blob` prints the raw blob: no filters, no textconv, no hooks.
+ */
+export async function readFileAtRevision(repoPath: string, rev: string, filePath: string): Promise<string> {
+  assertSafeRepoPath(filePath);
+  const sha = await resolveCommit(repoPath, rev);
+  return runGit(repoPath, ["cat-file", "blob", `${sha}:${filePath}`]);
+}
+
+/**
+ * Reads many files at one revision with bounded concurrency. A file that cannot
+ * be read (e.g. a submodule entry) is reported in `failed` instead of aborting
+ * the whole batch: partial results beat no results. Unsafe paths still throw.
+ */
+export async function readFilesAtRevision(
+  repoPath: string,
+  rev: string,
+  paths: string[],
+  concurrency = 16,
+): Promise<{ files: Map<string, string>; failed: string[] }> {
+  paths.forEach(assertSafeRepoPath);
+  const sha = await resolveCommit(repoPath, rev);
+  const files = new Map<string, string>();
+  const failed: string[] = [];
+  let next = 0;
+  async function worker(): Promise<void> {
+    while (next < paths.length) {
+      const path = paths[next++]!;
+      try {
+        files.set(path, await runGit(repoPath, ["cat-file", "blob", `${sha}:${path}`]));
+      } catch {
+        failed.push(path);
+      }
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(concurrency, paths.length) }, worker));
+  return { files, failed: failed.sort() };
 }

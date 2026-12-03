@@ -52,3 +52,19 @@ export interface Finding {
   path: string[];
   evidence: EvidenceReference[];
 }
+
+/** Result of analysing the change between two revisions. */
+export interface ChangeImpactReport {
+  /** Full commit SHAs the analysis was run against. */
+  fromRevision: string;
+  toRevision: string;
+  changedFiles: string[];
+  findings: Finding[];
+  /**
+   * Imports that could not be resolved statically (import(variable), missing
+   * files). Impact may be understated where these exist.
+   */
+  unresolvedEdges: DependencyEdge[];
+  /** Source files that could not be read; the analysis is partial for these. */
+  skippedFiles: string[];
+}
