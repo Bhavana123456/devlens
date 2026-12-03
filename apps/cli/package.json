@@ -1,0 +1,21 @@
+{
+  "name": "@devlens/cli",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "devlens": "tsx src/main.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "echo no tests"
+  },
+  "dependencies": {
+    "@devlens/ai": "workspace:*",
+    "@devlens/analyzer": "workspace:*",
+    "@devlens/domain": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.7.0"
+  }
+}
